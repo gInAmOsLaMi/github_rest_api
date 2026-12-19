@@ -384,3 +384,72 @@ class \nodoc\ _TestRepoJSONConverterOwnerNullGravatar is UnitTest
     else
       h.fail("a repository whose owner has a null gravatar_id should convert")
     end
+
+class \nodoc\ _TestIssueCommentJSONConverterOptionalFields is UnitTest
+  fun name(): String => "issue-comment-json-converter/optional-fields"
+
+  fun ref apply(h: TestHelper) =>
+    _TestRejectsMalformed(
+      h,
+      IssueCommentJSONConverter,
+      _TestIssueCommentObjectJSON("test"),
+      [("user", JSONObject); ("user", "octocat"); ("user", I64(1)); ("created_at", I64(1))])
+    let creds = _TestDummyCredentials(h)
+    let base = _TestIssueCommentObjectJSON("test")
+    try
+      let absent = IssueCommentJSONConverter(
+        JSONNav(base.remove("user").remove("created_at")), creds)?
+      h.assert_true(absent.user is None, "absent user should be None")
+      h.assert_true(absent.created_at is None,
+        "absent created_at should be None")
+    else
+      h.fail("converter raised for absent optional fields")
+    end
+    try
+      let nulls = IssueCommentJSONConverter(
+        JSONNav(base.update("user", None).update("created_at", None)),
+        creds)?
+      h.assert_true(nulls.user is None, "null user should be None")
+      h.assert_true(nulls.created_at is None,
+        "null created_at should be None")
+    else
+      h.fail("converter raised for null optional fields")
+    end
+
+class \nodoc\ _TestPullRequestReviewJSONConverterOptionalFields is UnitTest
+  fun name(): String => "pull-request-review-json-converter/optional-fields"
+
+  fun ref apply(h: TestHelper) =>
+    _TestRejectsMalformed(
+      h,
+      PullRequestReviewJSONConverter,
+      _TestPullRequestReviewJSON("test"),
+      [("user", JSONObject); ("user", "octocat"); ("body", I64(1)); ("submitted_at", I64(1))])
+    let creds = _TestDummyCredentials(h)
+    let base = _TestPullRequestReviewJSON("test")
+    try
+      let absent = PullRequestReviewJSONConverter(
+        JSONNav(base.remove("user")
+          .remove("body")
+          .remove("submitted_at")),
+        creds)?
+      h.assert_true(absent.user is None, "absent user should be None")
+      h.assert_true(absent.body is None, "absent body should be None")
+      h.assert_true(absent.submitted_at is None,
+        "absent submitted_at should be None")
+    else
+      h.fail("converter raised for absent optional fields")
+    end
+    try
+      let nulls = PullRequestReviewJSONConverter(
+        JSONNav(base.update("user", None)
+          .update("body", None)
+          .update("submitted_at", None)),
+        creds)?
+      h.assert_true(nulls.user is None, "null user should be None")
+      h.assert_true(nulls.body is None, "null body should be None")
+      h.assert_true(nulls.submitted_at is None,
+        "null submitted_at should be None")
+    else
+      h.fail("converter raised for null optional fields")
+    end

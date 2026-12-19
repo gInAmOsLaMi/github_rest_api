@@ -1869,6 +1869,8 @@ primitive \nodoc\ _TestIssueCommentObjectJSON
       .update("url", "url_" + b)
       .update("html_url", "html_" + b)
       .update("issue_url", "issue_" + b)
+      .update("user", _TestUserJSON(b))
+      .update("created_at", "icreate_" + b)
 
 primitive \nodoc\ _TestPullRequestBaseJSON
   """
@@ -2144,6 +2146,15 @@ class \nodoc\ _TestIssueCommentJSONConverterPreservesValues is UnitTest
           h.assert_eq[String]("url_" + b, comment.url)
           h.assert_eq[String]("html_" + b, comment.html_url)
           h.assert_eq[String]("issue_" + b, comment.issue_url)
+          match \exhaustive\ comment.user
+          | let u: User => h.assert_eq[String]("login_" + b, u.login)
+          | None => h.fail("user should be parsed")
+          end
+          match \exhaustive\ comment.created_at
+          | let c: String val =>
+            h.assert_eq[String]("icreate_" + b, c)
+          | None => h.fail("created_at should be parsed")
+          end
         else
           h.fail("converter raised an error")
         end
@@ -2234,3 +2245,58 @@ class \nodoc\ _TestGistCommitJSONConverterMissingField is UnitTest
       ["version"; "url"; "committed_at"; "change_status"]
     _TestRequiredFields(
       h, GistCommitJSONConverter, _TestGistCommitJSON(), required)
+
+primitive \nodoc\ _TestPullRequestReviewJSON
+  """
+  Builds a valid pull request review JSON object whose field values end
+  in `b`.
+  """
+  fun apply(b: String val): JSONObject =>
+    JSONObject
+      .update("id", I64(42))
+      .update("user", _TestUserJSON(b))
+      .update("state", "APPROVED")
+      .update("body", "rbody_" + b)
+      .update("submitted_at", "rsub_" + b)
+      .update("html_url", "rhurl_" + b)
+      .update("pull_request_url", "rprurl_" + b)
+
+class \nodoc\ _TestPullRequestReviewJSONConverterPreservesValues is UnitTest
+  fun name(): String => "pull-request-review-json-converter/preserves-values"
+
+  fun ref apply(h: TestHelper) =>
+    let creds = _TestDummyCredentials(h)
+    try
+      let review = PullRequestReviewJSONConverter(
+        JSONNav(_TestPullRequestReviewJSON("test")), creds)?
+      h.assert_eq[I64](42, review.id)
+      h.assert_eq[String]("APPROVED", review.state)
+      h.assert_eq[String]("rhurl_test", review.html_url)
+      h.assert_eq[String]("rprurl_test", review.pull_request_url)
+      match \exhaustive\ review.user
+      | let u: User => h.assert_eq[String]("login_test", u.login)
+      | None => h.fail("user should be parsed")
+      end
+      match \exhaustive\ review.body
+      | let v: String val => h.assert_eq[String]("rbody_test", v)
+      | None => h.fail("body should be parsed")
+      end
+      match \exhaustive\ review.submitted_at
+      | let v: String val => h.assert_eq[String]("rsub_test", v)
+      | None => h.fail("submitted_at should be parsed")
+      end
+    else
+      h.fail("converter raised an error")
+    end
+
+class \nodoc\ _TestPullRequestReviewJSONConverterMissingField is UnitTest
+  fun name(): String => "pull-request-review-json-converter/missing-field"
+
+  fun ref apply(h: TestHelper) =>
+    let required: Array[String] val =
+      ["id"; "state"; "html_url"; "pull_request_url"]
+    _TestRequiredFields(
+      h,
+      PullRequestReviewJSONConverter,
+      _TestPullRequestReviewJSON("test"),
+      required)

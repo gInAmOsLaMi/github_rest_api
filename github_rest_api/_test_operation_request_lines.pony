@@ -12,6 +12,7 @@ primitive \nodoc\ _OperationRequestLineTests
   """
   fun tests(test: PonyTest) =>
     test(_TestIssueCommentsURLDefaultHost)
+    test(_TestPullRequestReviewsURLDefaultHost)
 
     test(_TestOperationRequestLine[Commit](
       "operation-request-line/get-commit",
@@ -339,6 +340,17 @@ primitive \nodoc\ _OperationRequestLineTests
         SearchIssues._apply_at(base_url, "is:open", creds)
       } val))
 
+    test(_TestOperationRequestLine[PaginatedList[PullRequestReview]](
+      "operation-request-line/get-pull-request-reviews",
+      "48235",
+      "GET /repos/o/r/pulls/7/reviews HTTP/1.1",
+      {(base_url: String, creds: req.Credentials)
+        : Promise[
+          (PaginatedList[PullRequestReview] | req.RequestError)]
+      =>
+        GetPullRequestReviews._apply_at(base_url, "o", "r", 7, creds)
+      } val))
+
 class \nodoc\ _TestIssueCommentsURLDefaultHost is UnitTest
   fun name(): String =>
     "issue-comments-url/default-host"
@@ -348,6 +360,19 @@ class \nodoc\ _TestIssueCommentsURLDefaultHost is UnitTest
     | let u: String =>
       h.assert_eq[String](
         "https://api.github.com/repos/o/r/issues/7/comments", u)
+    | let e: ut.URITemplateParseError =>
+      h.fail("template failed to parse: " + e.message)
+    end
+
+class \nodoc\ _TestPullRequestReviewsURLDefaultHost is UnitTest
+  fun name(): String =>
+    "pull-request-reviews-url/default-host"
+
+  fun ref apply(h: TestHelper) =>
+    match \exhaustive\ PullRequestReviewsURL("o", "r", 7)
+    | let u: String =>
+      h.assert_eq[String](
+        "https://api.github.com/repos/o/r/pulls/7/reviews", u)
     | let e: ut.URITemplateParseError =>
       h.fail("template failed to parse: " + e.message)
     end

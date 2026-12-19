@@ -7,8 +7,8 @@ type PullRequestOrError is (PullRequest | req.RequestError)
 
 class val PullRequest
   """
-  A GitHub pull request. Provides a convenience method to fetch the files
-  changed in this pull request.
+  A GitHub pull request. Provides convenience methods to fetch the files
+  changed in this pull request and the reviews submitted on it.
   """
   let _creds: req.Credentials
   let number: I64
@@ -20,6 +20,7 @@ class val PullRequest
   let url: String
   let html_url: String
   let files_url: String
+  let reviews_url: String
   let comments_url: String
 
   new val create(
@@ -45,6 +46,7 @@ class val PullRequest
     html_url = html_url'
     comments_url = comments_url'
     files_url = url + "/files"
+    reviews_url = url + "/reviews"
 
   fun get_files()
     : Promise[(PaginatedList[PullRequestFile] | req.RequestError)]
@@ -53,6 +55,15 @@ class val PullRequest
     Fetches the files changed in this pull request as a paginated list.
     """
     GetPullRequestFiles.by_url(files_url, _creds)
+
+  fun get_reviews()
+    : Promise[(PaginatedList[PullRequestReview] | req.RequestError)]
+  =>
+    """
+    Fetches the reviews submitted on this pull request as a paginated
+    list, oldest first.
+    """
+    GetPullRequestReviews.by_url(reviews_url, _creds)
 
 primitive GetPullRequest
   """

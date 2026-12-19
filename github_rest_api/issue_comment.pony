@@ -8,25 +8,33 @@ type IssueCommentOrError is (IssueComment | req.RequestError)
 class val IssueComment
   """
   A comment on a GitHub issue.
+  `user` is `None` when the response omits it or nulls it; `created_at`
+  is `None` under the same rule.
   """
   let _creds: req.Credentials
   let body: String
   let url: String
   let html_url: String
   let issue_url: String
+  let user: (User | None)
+  let created_at: (String | None)
 
   new val create(
     creds: req.Credentials,
     body': String,
     url': String,
     html_url': String,
-    issue_url': String)
+    issue_url': String,
+    user': (User | None) = None,
+    created_at': (String | None) = None)
   =>
     _creds = creds
     body = body'
     url = url'
     html_url = html_url'
     issue_url = issue_url'
+    user = user'
+    created_at = created_at'
 
 primitive CreateIssueComment
   """
@@ -171,5 +179,20 @@ primitive IssueCommentJSONConverter is
     let url = json("url").as_string()?
     let html_url = json("html_url").as_string()?
     let issue_url = json("issue_url").as_string()?
+    let user_json = json("user")
+    let user =
+      if _JSONAbsentOrNull(user_json) then
+        None
+      else
+        UserJSONConverter(user_json, creds)?
+      end
+    let created_at_json = json("created_at")
+    let created_at =
+      if _JSONAbsentOrNull(created_at_json) then
+        None
+      else
+        created_at_json.as_string()?
+      end
 
-    IssueComment(creds, body, url, html_url, issue_url)
+    IssueComment(
+      creds, body, url, html_url, issue_url, user, created_at)
